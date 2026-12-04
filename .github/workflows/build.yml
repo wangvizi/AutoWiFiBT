@@ -1,6 +1,5 @@
 name: Build AutoWiFiBT (.deb)
 
-# 每次 push 或手动触发时自动编译
 on:
   push:
     branches: [ main, master, '*' ]
@@ -13,70 +12,67 @@ jobs:
       - name: Checkout 源码
         uses: actions/checkout@v4
 
-      # GitHub Actions 的 ubuntu runner 不能以 root 运行 Theos，创建普通用户
-      - name: 创建构建用户
-        run: |
-          sudo useradd -m -s /bin/bash builder
-          echo "builder ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/builder
-          sudo chmod 440 /etc/sudoers.d/builder
-          sudo mkdir -p /home/builder/project
-          sudo chown -R builder:builder /home/builder/project
-
       - name: 安装编译依赖
         run: |
           sudo apt-get update
           sudo apt-get install -y clang fakeroot dpkg-dev git curl build-essential perl
 
-      # 用 codeload 拉取 Theos（GitHub 云端网络完整，下载很快）
-      - name: 安装 Theos
+      # 所有安装步骤写成一个脚本以 builder 用户运行，避免 sudo 清理环境变量导致路径丢失
+      # 每个下载都带重试，应对 GitHub 下载的偶发失败
+      - name: 安装 Theos + SDK + ldid 并编译打包
         run: |
-          sudo -u builder bash -c '
-            set -e
-            cd /home/builder
-            curl -fsSL -o theos.tar.gz https://codeload.github.com/theos/theos/tar.gz/refs/heads/master
-            mkdir -p theos
-            tar -xzf theos.tar.gz -C theos --strip-components=1
-          '
-          echo "THEOS=/home/builder/theos" >> $GITHUB_ENV
-
-      # Theos 源码包不含 ldid 二进制，需单独下载（签名 dylib 必需）
-      - name: 安装 ldid 签名工具
-        run: |
-          sudo -u builder bash -c '
-            set -e
-            curl -fsSL -o /home/builder/ldid https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_linux_x86_64
-            chmod +x /home/builder/ldid
-            cp /home/builder/ldid /home/builder/theos/bin/ldid
-          '
-
-      # 安装 iOS SDK（theos/sdks 提供）
-      - name: 安装 iOS 16 SDK
-        run: |
-          sudo -u builder bash -c '
-            set -e
-            export THEOS=/home/builder/theos
-            curl -fsSL -o sdk.tar.xz https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz
-            mkdir -p "$THEOS/sdks"
-            tar -xf sdk.tar.xz -C "$THEOS/sdks"
-          '
-
-      - name: 编译并打包 deb
-        run: |
-          # 把源码复制到 builder 家目录（runner 的 /home/runner 对 builder 不可穿越）
+          sudo useradd -m -s /bin/bash builder
+          echo "builder ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/builder
+          sudo chmod 440 /etc/sudoers.d/builder
           sudo cp -a "$GITHUB_WORKSPACE/." /home/builder/project/
-          sudo chown -R builder:builder /home/builder/project
-          cat > /tmp/build.sh <<'SCRIPT'
+          sudo chown -R builder:builder /home/builder
+          sudo tee /home/builder/do_build.sh > /dev/null <<'SCRIPT'
+          #!/bin/bash
           set -e
           export THEOS=/home/builder/theos
+
+          # 带重试的下载函数
+          dl() {
+            local url="$1" out="$2" i
+            for i in $(seq 1 6); do
+              if curl -fsSL --retry 3 --connect-timeout 20 -o "$out" "$url"; then
+                echo "下载成功: $out ($(wc -c < "$out") bytes)"
+                return 0
+              fi
+              echo "下载失败，重试 $i/6: $url"
+              sleep 3
+            done
+            return 1
+          }
+
+          echo "=== 安装 Theos ==="
+          cd /home/builder
+          dl https://codeload.github.com/theos/theos/tar.gz/refs/heads/master theos.tar.gz
+          mkdir -p theos
+          tar -xzf theos.tar.gz -C theos --strip-components=1
+
+          echo "=== 安装 ldid ==="
+          dl https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_linux_x86_64 ldid
+          chmod +x ldid
+          cp ldid "$THEOS/bin/ldid"
+
+          echo "=== 安装 iOS 16.5 SDK ==="
+          dl https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz sdk.tar.xz
+          mkdir -p "$THEOS/sdks"
+          tar -xf sdk.tar.xz -C "$THEOS/sdks"
+
+          echo "=== 编译打包 ==="
           export PATH="$THEOS/bin:$PATH"
           cd /home/builder/project
           make clean || true
           make package
-          SCRIPT
-          chmod 755 /tmp/build.sh
-          sudo -u builder bash /tmp/build.sh
 
-      # 找到生成的 deb 并统一命名，方便下载
+          echo "=== 编译产物 ==="
+          find packages -name '*.deb' -type f -exec ls -la {} \;
+          SCRIPT
+          sudo chmod 755 /home/builder/do_build.sh
+          sudo -u builder bash /home/builder/do_build.sh
+
       - name: 收集 deb 产物
         run: |
           DEB=$(find /home/builder/project/packages -name '*.deb' -type f | head -1)
