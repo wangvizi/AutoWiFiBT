@@ -19,7 +19,8 @@ jobs:
           sudo useradd -m -s /bin/bash builder
           echo "builder ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/builder
           sudo chmod 440 /etc/sudoers.d/builder
-          sudo chown -R builder:builder "$GITHUB_WORKSPACE"
+          sudo mkdir -p /home/builder/project
+          sudo chown -R builder:builder /home/builder/project
 
       - name: 安装编译依赖
         run: |
@@ -61,12 +62,14 @@ jobs:
 
       - name: 编译并打包 deb
         run: |
-          # 把 workspace 路径写进临时脚本，避免 sudo 清理环境变量
-          cat > /tmp/build.sh <<SCRIPT
+          # 把源码复制到 builder 家目录（runner 的 /home/runner 对 builder 不可穿越）
+          sudo cp -a "$GITHUB_WORKSPACE/." /home/builder/project/
+          sudo chown -R builder:builder /home/builder/project
+          cat > /tmp/build.sh <<'SCRIPT'
           set -e
           export THEOS=/home/builder/theos
-          export PATH="\$THEOS/bin:\$PATH"
-          cd "$GITHUB_WORKSPACE"
+          export PATH="$THEOS/bin:$PATH"
+          cd /home/builder/project
           make clean || true
           make package
           SCRIPT
@@ -76,7 +79,7 @@ jobs:
       # 找到生成的 deb 并统一命名，方便下载
       - name: 收集 deb 产物
         run: |
-          DEB=$(find "$GITHUB_WORKSPACE/packages" -name '*.deb' -type f | head -1)
+          DEB=$(find /home/builder/project/packages -name '*.deb' -type f | head -1)
           if [ -z "$DEB" ]; then echo "❌ 未找到 deb 文件"; exit 1; fi
           echo "找到: $DEB"
           sudo cp "$DEB" "$GITHUB_WORKSPACE/AutoWiFiBT.deb"
