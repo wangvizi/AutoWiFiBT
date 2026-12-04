@@ -61,14 +61,17 @@ jobs:
 
       - name: 编译并打包 deb
         run: |
-          sudo -u builder bash -c '
-            set -e
-            export THEOS=/home/builder/theos
-            export PATH="$THEOS/bin:$PATH"
-            cd "$GITHUB_WORKSPACE"
-            make clean || true
-            make package
-          '
+          # 把 workspace 路径写进临时脚本，避免 sudo 清理环境变量
+          cat > /tmp/build.sh <<SCRIPT
+          set -e
+          export THEOS=/home/builder/theos
+          export PATH="\$THEOS/bin:\$PATH"
+          cd "$GITHUB_WORKSPACE"
+          make clean || true
+          make package
+          SCRIPT
+          chmod 755 /tmp/build.sh
+          sudo -u builder bash /tmp/build.sh
 
       # 找到生成的 deb 并统一命名，方便下载
       - name: 收集 deb 产物
