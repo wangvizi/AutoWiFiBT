@@ -45,13 +45,19 @@ jobs:
             return 1
           }
 
-          echo "=== 安装 Theos ==="
+          echo "=== 安装 Theos（git clone 含子模块，保证 vendor 头文件/库齐全）==="
           cd /home/builder
-          dl https://codeload.github.com/theos/theos/tar.gz/refs/heads/master theos.tar.gz
-          mkdir -p theos
-          tar -xzf theos.tar.gz -C theos --strip-components=1
-          # codeload 的 tar 包会丢失脚本执行位，需手动补上（dm.pl / ldid 等必需）
-          chmod +x "$THEOS/bin"/*.pl "$THEOS/bin"/*.sh "$THEOS/bin"/install* 2>/dev/null || true
+          for i in $(seq 1 6); do
+            if git clone --recursive https://github.com/theos/theos.git "$THEOS"; then
+              echo "Theos clone 成功"
+              break
+            fi
+            echo "clone 失败，重试 $i/6"
+            rm -rf "$THEOS"
+            sleep 3
+          done
+          # 确认 vendor 子模块就位
+          ls "$THEOS/vendor/include" >/dev/null 2>&1 || { echo "❌ vendor/include 缺失"; exit 1; }
 
           echo "=== 安装 ldid ==="
           dl https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_linux_x86_64 ldid
