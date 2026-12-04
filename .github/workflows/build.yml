@@ -1,0 +1,86 @@
+name: Build AutoWiFiBT (.deb)
+
+# 每次 push 或手动触发时自动编译
+on:
+  push:
+    branches: [ main, master, '*' ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout 源码
+        uses: actions/checkout@v4
+
+      # GitHub Actions 的 ubuntu runner 不能以 root 运行 Theos，创建普通用户
+      - name: 创建构建用户
+        run: |
+          sudo useradd -m -s /bin/bash builder
+          echo "builder ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/builder
+          sudo chmod 440 /etc/sudoers.d/builder
+          sudo chown -R builder:builder "$GITHUB_WORKSPACE"
+
+      - name: 安装编译依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang fakeroot dpkg-dev git curl build-essential perl
+
+      # 用 codeload 拉取 Theos（GitHub 云端网络完整，下载很快）
+      - name: 安装 Theos
+        run: |
+          sudo -u builder bash -c '
+            set -e
+            cd /home/builder
+            curl -fsSL -o theos.tar.gz https://codeload.github.com/theos/theos/tar.gz/refs/heads/master
+            mkdir -p theos
+            tar -xzf theos.tar.gz -C theos --strip-components=1
+          '
+          echo "THEOS=/home/builder/theos" >> $GITHUB_ENV
+
+      # Theos 源码包不含 ldid 二进制，需单独下载（签名 dylib 必需）
+      - name: 安装 ldid 签名工具
+        run: |
+          sudo -u builder bash -c '
+            set -e
+            curl -fsSL -o /home/builder/ldid https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_linux_x86_64
+            chmod +x /home/builder/ldid
+            cp /home/builder/ldid /home/builder/theos/bin/ldid
+          '
+
+      # 安装 iOS SDK（theos/sdks 提供）
+      - name: 安装 iOS 16 SDK
+        run: |
+          sudo -u builder bash -c '
+            set -e
+            export THEOS=/home/builder/theos
+            curl -fsSL -o sdk.tar.xz https://github.com/theos/sdks/releases/download/v16.5/iPhoneOS16.5.sdk.tar.xz
+            mkdir -p "$THEOS/sdks"
+            tar -xf sdk.tar.xz -C "$THEOS/sdks"
+          '
+
+      - name: 编译并打包 deb
+        run: |
+          sudo -u builder bash -c '
+            set -e
+            export THEOS=/home/builder/theos
+            export PATH="$THEOS/bin:$PATH"
+            cd "$GITHUB_WORKSPACE"
+            make clean || true
+            make package
+          '
+
+      # 找到生成的 deb 并统一命名，方便下载
+      - name: 收集 deb 产物
+        run: |
+          DEB=$(find "$GITHUB_WORKSPACE/packages" -name '*.deb' -type f | head -1)
+          if [ -z "$DEB" ]; then echo "❌ 未找到 deb 文件"; exit 1; fi
+          echo "找到: $DEB"
+          sudo cp "$DEB" "$GITHUB_WORKSPACE/AutoWiFiBT.deb"
+
+      - name: 上传 deb（artifact）
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoWiFiBT-deb
+          path: AutoWiFiBT.deb
+          if-no-files-found: error
