@@ -1,0 +1,26 @@
+# ============================================================
+#  AutoWiFiBT - iOS 15/16 rootless 越狱插件
+#  rootless 依赖所有文件安装在 /var/jb 下，Theos 会自动处理路径
+# ============================================================
+
+export THEOS_PACKAGE_SCHEME = rootless
+
+# 使用 clang + 最新 SDK，最低支持 iOS 15.0
+TARGET = iphone:clang:latest:15.0
+ARCHS = arm64 arm64e
+
+# 安装后自动重启 SpringBoard 使插件生效
+INSTALL_TARGET_PROCESSES = SpringBoard
+
+include $(THEOS)/makefiles/common.mk
+
+TWEAK_NAME = AutoWiFiBT
+AutoWiFiBT_FILES = Tweak.xm
+AutoWiFiBT_CFLAGS = -fobjc-arc
+AutoWiFiBT_FRAMEWORKS = UIKit Foundation
+
+include $(THEOS_MAKE_PATH)/tweak.mk
+
+# 编译设置面板子项目
+SUBPROJECTS += AutoWiFiBTPrefs
+include $(THEOS_MAKE_PATH)/aggregate.mk
