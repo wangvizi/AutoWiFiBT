@@ -78,7 +78,9 @@ static CFStringRef const kReloadNotification = CFSTR("com.autowifibt.prefs/reloa
     }
 
     if (devices.count == 0) {
-        [alert addAction:[UIAlertAction actionWithTitle:@"未发现已连接设备" style:UIAlertActionStyleDisabled handler:nil]];
+        UIAlertAction *none = [UIAlertAction actionWithTitle:@"未发现已连接设备" style:UIAlertActionStyleDefault handler:nil];
+        none.enabled = NO;
+        [alert addAction:none];
     }
     [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
 
