@@ -15,7 +15,7 @@ jobs:
       - name: 安装编译依赖
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang fakeroot dpkg-dev git curl build-essential perl
+          sudo apt-get install -y clang fakeroot dpkg-dev git curl build-essential perl libtinfo6 xz-utils
 
       # 所有安装步骤写成一个脚本以 builder 用户运行，避免 sudo 清理环境变量导致路径丢失
       # 每个下载都带重试，应对 GitHub 下载的偶发失败
@@ -58,6 +58,17 @@ jobs:
           done
           # 确认 vendor 子模块就位
           ls "$THEOS/vendor/include" >/dev/null 2>&1 || { echo "❌ vendor/include 缺失"; exit 1; }
+
+          echo "=== 安装 iOS clang 工具链 (L1ghtmann LLVM) ==="
+          mkdir -p "$THEOS/toolchain"
+          for i in $(seq 1 6); do
+            if dl https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz iostoolchain.tar.xz && tar -xJf iostoolchain.tar.xz -C "$THEOS/toolchain/"; then
+              break
+            fi
+            echo "工具链下载/解压失败，重试 $i/6"
+            sleep 3
+          done
+          if [ ! -x "$THEOS/toolchain/linux/iphone/bin/clang" ]; then echo "❌ clang 工具链未就位"; exit 1; fi
 
           echo "=== 安装 ldid ==="
           dl https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_linux_x86_64 ldid
