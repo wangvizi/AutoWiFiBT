@@ -85,8 +85,6 @@ jobs:
           # 诊断：确认 dm.pl 权限与 PATH
           ls -la "$THEOS/bin/dm.pl" 2>/dev/null || true
           command -v dm.pl || true
-          # 用系统 dpkg-deb 打包（dm.pl 在部分环境检测不到），确保 deb 能产出
-          export _THEOS_PLATFORM_DPKG_DEB=dpkg-deb
           cd /home/builder/project
           make clean || true
           make package
