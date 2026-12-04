@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>title</key>
+	<string>AutoWiFiBT</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>连接指定的蓝牙设备时自动打开 WiFi，断开后自动关闭。适用于 iOS 15/16 rootless 越狱。</string>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.autowifibt.prefs</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>label</key>
+			<string>启用插件</string>
+			<key>PostNotification</key>
+			<string>com.autowifibt.prefs/reload</string>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>设备匹配</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.autowifibt.prefs</string>
+			<key>key</key>
+			<string>onlyTarget</string>
+			<key>label</key>
+			<string>仅对指定设备生效</string>
+			<key>PostNotification</key>
+			<string>com.autowifibt.prefs/reload</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSTextFieldCell</string>
+			<key>default</key>
+			<string></string>
+			<key>defaults</key>
+			<string>com.autowifibt.prefs</string>
+			<key>key</key>
+			<string>targetAddress</string>
+			<key>label</key>
+			<string>目标设备</string>
+			<key>placeholder</key>
+			<string>设备名称或 MAC 地址</string>
+			<key>AutocapitalizationType</key>
+			<string>None</string>
+			<key>AutocorrectionType</key>
+			<string>No</string>
+			<key>PostNotification</key>
+			<string>com.autowifibt.prefs/reload</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>选择已连接的蓝牙设备…</string>
+			<key>action</key>
+			<string>showConnectedDevices</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>清空目标设备</string>
+			<key>action</key>
+			<string>clearTarget</string>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>高级</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.autowifibt.prefs</string>
+			<key>key</key>
+			<string>restoreOnDisable</string>
+			<key>label</key>
+			<string>断开时恢复连接前的状态</string>
+			<key>PostNotification</key>
+			<string>com.autowifibt.prefs/reload</string>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>说明：
+• 关闭"仅对指定设备生效"后，任意蓝牙设备连接都会打开 WiFi。
+• "目标设备"支持模糊匹配，可填设备名称或 MAC 地址的一部分。
+• 修改设置后即时生效，无需重启 SpringBoard。
+• 无需安装 Cephei 等额外依赖。</string>
+		</dict>
+	</array>
+</dict>
+</plist>
