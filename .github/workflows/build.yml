@@ -50,6 +50,8 @@ jobs:
           dl https://codeload.github.com/theos/theos/tar.gz/refs/heads/master theos.tar.gz
           mkdir -p theos
           tar -xzf theos.tar.gz -C theos --strip-components=1
+          # codeload 的 tar 包会丢失脚本执行位，需手动补上（dm.pl / ldid 等必需）
+          chmod +x "$THEOS/bin"/*.pl "$THEOS/bin"/*.sh "$THEOS/bin"/install* 2>/dev/null || true
 
           echo "=== 安装 ldid ==="
           dl https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_linux_x86_64 ldid
