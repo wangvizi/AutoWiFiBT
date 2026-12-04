@@ -54,7 +54,7 @@ jobs:
           sudo -u builder bash -c '
             set -e
             export THEOS=/home/builder/theos
-            curl -fsSL -o sdk.tar.xz https://github.com/theos/sdks/releases/download/v16.5/iPhoneOS16.5.sdk.tar.xz
+            curl -fsSL -o sdk.tar.xz https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz
             mkdir -p "$THEOS/sdks"
             tar -xf sdk.tar.xz -C "$THEOS/sdks"
           '
