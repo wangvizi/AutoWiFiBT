@@ -87,7 +87,7 @@ jobs:
           command -v dm.pl || true
           cd /home/builder/project
           make clean || true
-          make package
+          make package FINALPACKAGE=1
 
           echo "=== 编译产物 ==="
           find packages -name '*.deb' -type f -exec ls -la {} \;
