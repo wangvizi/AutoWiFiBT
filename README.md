@@ -30,11 +30,12 @@ AutoWiFiBT/
 
 仓库 https://github.com/wangvizi/AutoWiFiBT 的 GitHub Actions 已成功编译出正式版 deb：
 - 打开仓库 **Actions** 页 → 最新绿色成功那次运行 → 底部 **Artifacts** → 下载 `AutoWiFiBT-deb`，解压得 `AutoWiFiBT.deb`。
-- 本地副本：`/workspace/AutoWiFiBT_1.0.4_iphoneos-arm64.deb`（v1.0.4，当前版本）
+- 本地副本：`/workspace/AutoWiFiBT_1.0.5_iphoneos-arm64.deb`（v1.0.5，当前版本）
 
 ## 版本历史
 
-- **v1.0.4（设置面板 arm64e 修复版，当前版本）**：修复 v1.0.3 设置面板打不开的问题。v1.0.3 为规避 SpringBoard 安全模式把全部二进制改成纯 arm64，但设置面板 bundle 由 arm64e 的 settings 进程 `dlopen` 加载，纯 arm64 会报 `incompatible architecture (have 'arm64', need 'arm64e')`。本版采用**架构分离**：主 tweak dylib 保持纯 arm64（注入 SpringBoard 稳定），设置面板 bundle 使用 `arm64 + arm64e` fat 二进制（settings 进程可正常加载）。两个二进制均来自已实机验证的编译产物，仅重新组装 deb。
+- **v1.0.5（纯 plist 设置面板版，当前版本）**：彻底解决设置面板闪退。v1.0.4 让 arm64e bundle 能加载了，但 arm64e slice 在 settings 进程执行时因 PAC 指针认证崩溃（与主 dylib 的安全模式同源），一点击进入就闪退。本版改用 **PreferenceLoader 纯 plist 方案**（Simple Approach）：把入口、标题、所有设置项写在一个 plist 里，由系统自带 `PSListController` 渲染，**完全不加载自定义 bundle 二进制、不执行任何自定义代码**，从根本上消除崩溃源。开关/文本框及 `PostNotification` 均为系统原生行为，与 tweak 侧 Darwin 通知对接，功能不变。代价：去掉了「一键列出已连接蓝牙设备」「清空目标设备」两个需要自定义代码的按钮，目标设备改为在文本框手动填写。
+- **v1.0.4（设置面板 arm64e 修复版）**：修复 v1.0.3 设置面板打不开的问题。v1.0.3 为规避 SpringBoard 安全模式把全部二进制改成纯 arm64，但设置面板 bundle 由 arm64e 的 settings 进程 `dlopen` 加载，纯 arm64 会报 `incompatible architecture (have 'arm64', need 'arm64e')`。本版采用架构分离：主 tweak dylib 保持纯 arm64，设置面板 bundle 使用 arm64 + arm64e fat 二进制。但 arm64e slice 执行时 PAC 崩溃导致进入面板闪退，故被 v1.0.5 取代。
 - **v1.0.3（arm64 单架构版）**：修复 v1.0.0~1.0.2 一直进安全模式的真正根因。dylib 之前同时编译了 `arm64` + `arm64e` 两个 slice，在 Dopamine 等 arm64e/rootless 环境里，arm64e slice 因指针认证(PAC)签名不匹配，SpringBoard 加载 dylib 时会直接崩溃——这与代码逻辑无关，所以连无 hook 的 1.0.2 也照崩。新版 **Makefile 改为 `ARCHS = arm64`，只产出单一 arm64 slice**，彻底规避该崩溃。
 - v1.0.2（无 Hook 轮询版）：移除所有 `%hook`，改 GCD 定时器轮询蓝牙状态，诊断日志写入 `/var/jb/tmp/autowifibt.log`。
 - v1.0.1（安全加固版）：加私有 API 存在性检查和 `@try/@catch`。
