@@ -59,7 +59,7 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSTextFieldCell</string>
+			<string>PSEditTextCell</string>
 			<key>default</key>
 			<string></string>
 			<key>defaults</key>
@@ -68,12 +68,6 @@
 			<string>targetAddress</string>
 			<key>label</key>
 			<string>目标设备</string>
-			<key>placeholder</key>
-			<string>设备名称或 MAC 地址</string>
-			<key>AutocapitalizationType</key>
-			<string>None</string>
-			<key>AutocorrectionType</key>
-			<string>No</string>
 			<key>PostNotification</key>
 			<string>com.autowifibt.prefs/reload</string>
 		</dict>
