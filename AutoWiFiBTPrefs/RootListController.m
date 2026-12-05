@@ -41,8 +41,13 @@ static CFStringRef const kReloadNotification = CFSTR("com.autowifibt.prefs/reloa
     }
 
     NSArray *connected = nil;
-    if (mgr && [mgr respondsToSelector:@selector(connectedDevices)]) {
-        connected = [mgr performSelector:@selector(connectedDevices)];
+    @try {
+        if (mgr && [mgr respondsToSelector:@selector(connectedDevices)]) {
+            id raw = [mgr performSelector:@selector(connectedDevices)];
+            if ([raw isKindOfClass:[NSArray class]]) connected = (NSArray *)raw;
+        }
+    } @catch (NSException *e) {
+        NSLog(@"[AutoWiFiBT] 读取蓝牙设备列表异常(已忽略): %@", e.reason);
     }
 
     for (id dev in connected) {
