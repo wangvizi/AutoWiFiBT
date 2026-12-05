@@ -7,9 +7,11 @@ export THEOS_PACKAGE_SCHEME = rootless
 
 # 使用 clang + 最新 SDK，最低支持 iOS 15.0
 TARGET = iphone:clang:latest:15.0
-# 只编译 arm64：arm64e slice 在部分 rootless 环境(如 Dopamine)因 PAC 签名
-# 不匹配会导致 SpringBoard 加载 dylib 时直接崩溃(安全模式)。arm64e 设备
-# 完全兼容 arm64 slice，去掉 arm64e 可彻底规避此类崩溃。
+# 主 tweak dylib 只编译 arm64：arm64e slice 注入 SpringBoard 时因 PAC 签名
+# 问题会触发安全模式（已实测）。arm64 dylib 由 ElleKit 注入 arm64e 的
+# SpringBoard 稳定可用。
+# 注意：设置面板 bundle 独立编译为 arm64e（见 AutoWiFiBTPrefs/Makefile），
+# 因为 settings 进程以 arm64e 运行，dlopen 纯 arm64 bundle 会失败。
 ARCHS = arm64
 
 # 安装后自动重启 SpringBoard 使插件生效

@@ -26,6 +26,20 @@ AutoWiFiBT/
     └── Resources/ (Root.plist + icon.png)
 ```
 
+## 已编译好的 deb
+
+仓库 https://github.com/wangvizi/AutoWiFiBT 的 GitHub Actions 已成功编译出正式版 deb：
+- 打开仓库 **Actions** 页 → 最新绿色成功那次运行 → 底部 **Artifacts** → 下载 `AutoWiFiBT-deb`，解压得 `AutoWiFiBT.deb`。
+- 本地副本：`/workspace/AutoWiFiBT_1.0.4_iphoneos-arm64.deb`（v1.0.4，当前版本）
+
+## 版本历史
+
+- **v1.0.4（设置面板 arm64e 修复版，当前版本）**：修复 v1.0.3 设置面板打不开的问题。v1.0.3 为规避 SpringBoard 安全模式把全部二进制改成纯 arm64，但设置面板 bundle 由 arm64e 的 settings 进程 `dlopen` 加载，纯 arm64 会报 `incompatible architecture (have 'arm64', need 'arm64e')`。本版采用**架构分离**：主 tweak dylib 保持纯 arm64（注入 SpringBoard 稳定），设置面板 bundle 使用 `arm64 + arm64e` fat 二进制（settings 进程可正常加载）。两个二进制均来自已实机验证的编译产物，仅重新组装 deb。
+- **v1.0.3（arm64 单架构版）**：修复 v1.0.0~1.0.2 一直进安全模式的真正根因。dylib 之前同时编译了 `arm64` + `arm64e` 两个 slice，在 Dopamine 等 arm64e/rootless 环境里，arm64e slice 因指针认证(PAC)签名不匹配，SpringBoard 加载 dylib 时会直接崩溃——这与代码逻辑无关，所以连无 hook 的 1.0.2 也照崩。新版 **Makefile 改为 `ARCHS = arm64`，只产出单一 arm64 slice**，彻底规避该崩溃。
+- v1.0.2（无 Hook 轮询版）：移除所有 `%hook`，改 GCD 定时器轮询蓝牙状态，诊断日志写入 `/var/jb/tmp/autowifibt.log`。
+- v1.0.1（安全加固版）：加私有 API 存在性检查和 `@try/@catch`。
+- v1.0.0：初始版本。
+
 ## 编译方式一：GitHub Actions（推荐，无需本机环境）
 
 代码 push 到 GitHub 后，云端会自动编译并在 Actions 页面产出 deb 下载链接。

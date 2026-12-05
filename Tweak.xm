@@ -4,7 +4,7 @@
 #import <objc/message.h>
 
 // ============================================================
-//  AutoWiFiBT  v1.0.2  —— 无 Hook 轮询版
+//  AutoWiFiBT  v1.0.4  —— 无 Hook 轮询版
 //  连接蓝牙设备 -> 开 WiFi；断开 -> 关WiFi/恢复原状态
 //  宿主: SpringBoard   兼容: iOS 15/16 rootless
 //
@@ -229,7 +229,7 @@ static void awbtStartPolling(void) {
         // 延迟 5 秒再启动轮询，避开 SpringBoard 启动风暴期
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{ awbtStartPolling(); });
-        AWBTLog(@"AutoWiFiBT 已加载（无 Hook 轮询版 v1.0.2）");
+        AWBTLog(@"AutoWiFiBT 已加载（无 Hook 轮询版 v1.0.4）");
     } @catch (NSException *e) {
         NSLog(@"[AutoWiFiBT] 初始化异常(已忽略): %@", e.reason);
     }
