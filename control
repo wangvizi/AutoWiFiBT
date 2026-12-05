@@ -1,6 +1,6 @@
 Package: com.autowifibt.tweak
 Name: AutoWiFiBT
-Version: 1.0.1
+Version: 1.0.2
 Architecture: iphoneos-arm64
 Description: Auto turn on WiFi when a specified Bluetooth device connects, and turn it off on disconnect. For iOS 15/16 rootless jailbreak, with settings panel.
 Maintainer: AutoWiFiBT
